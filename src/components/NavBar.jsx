@@ -43,7 +43,7 @@ const NavBar = () => {
           <span className="text-3xl text-green-800 mr-1 pt-2">
             <ion-icon name="leaf-sharp"></ion-icon>
           </span>
-          FarmEasy
+          AgriSetu
         </div>
 
         <div

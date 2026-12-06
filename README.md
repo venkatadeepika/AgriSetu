@@ -1,4 +1,4 @@
-# FarmEasy
+# AgriSetu
 
 The main goal of the project is to provide utilitarian services, which can make them more productive, like detecting diseases, and to create a platform where farmers can share their resources with their peers
 
@@ -10,11 +10,11 @@ Full-page screenshots captured at a 1920px desktop viewport. Click an image to o
 
 ### Home page
 
-[![FarmEasy home page](docs/screenshots/home.png)](docs/screenshots/home.png)
+[![AgriSetu home page](docs/screenshots/home.png)](docs/screenshots/home.png)
 
 ### Disease detection
 
-[![FarmEasy disease detection page](docs/screenshots/disease-detection.png)](docs/screenshots/disease-detection.png)
+[![AgriSetu disease detection page](docs/screenshots/disease-detection.png)](docs/screenshots/disease-detection.png)
 
 ### Upload form with image preview
 

@@ -6,17 +6,19 @@ The main goal of the project is to provide utilitarian services, which can make 
 
 ## Screenshots
 
+Full-page screenshots captured at a 1920px desktop viewport. Click an image to open it, then select **Raw** on GitHub to view it at full resolution.
+
 ### Home page
 
-![FarmEasy home page](docs/screenshots/home.png)
+[![FarmEasy home page](docs/screenshots/home.png)](docs/screenshots/home.png)
 
 ### Disease detection
 
-![FarmEasy disease detection page](docs/screenshots/disease-detection.png)
+[![FarmEasy disease detection page](docs/screenshots/disease-detection.png)](docs/screenshots/disease-detection.png)
 
-### Upload form
+### Upload form with image preview
 
-![Leaf image upload form](docs/screenshots/upload-form.png)
+[![Leaf image upload page with sample preview](docs/screenshots/upload-form.png)](docs/screenshots/upload-form.png)
 
 ## Local Installation
 

@@ -28,6 +28,8 @@ Full-page screenshots captured at a 1920px desktop viewport. Click an image to o
 
 3. Install dependencies: `npm install`.
 
+   Copy the root `.env.example` to `.env.local` and fill in your own Firebase web app configuration from Firebase Console > Project settings > Your apps. Restart the frontend after changing these settings.
+
 4. The backend dependencies are included in the root `package.json` and are installed by step 3. Copy `server/.env.example` to `server/.env` and set `MONGO_URL` to a reachable MongoDB connection string.
 
 5. `cd flask` and create a virtual evironment with the help of this command `virtualenv venv`.
@@ -48,6 +50,7 @@ Use separate terminals for the three services. From the project root:
 
 ```powershell
 npm install
+Copy-Item .env.example .env.local
 Copy-Item server\.env.example server\.env
 python -m venv flask\venv
 .\flask\venv\Scripts\python.exe -m pip install flask pillow numpy
@@ -77,6 +80,16 @@ npm start
 ```
 
 Open http://localhost:3000. The frontend proxies API requests to port 6000 and disease detection requests to port 5000. Selling and sharing require a working MongoDB connection.
+
+## Firebase configuration and security
+
+The frontend requires `REACT_APP_API_KEY`, `REACT_APP_AUTH_DOMAIN`, `REACT_APP_PROJECT_ID`, and `REACT_APP_APP_ID`. The remaining values in `.env.example` are optional. Use your own Firebase project; no working credentials are supplied in the repository.
+
+Local environment files are ignored by Git. Firebase web configuration is still visible in the browser bundle: environment variables are not a way to hide frontend secrets. Never place server credentials in `REACT_APP_*` variables.
+
+Restrict the Google API key to the APIs required by Firebase and apply supported application restrictions. Protect Firebase data with Security Rules and authentication; consider App Check for supported services.
+
+If GitHub reports an exposed key, inspect the alert and key usage. The key owner must restrict, rotate, or revoke it as appropriate. Removing a key from current source does not remove it from Git history or invalidate it. History cleanup requires coordination with collaborators and does not replace revocation.
 
 ## Description about folders
 

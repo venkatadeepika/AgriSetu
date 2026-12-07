@@ -1,0 +1,13 @@
+node_modules
+build
+.git
+.github
+**/.env
+**/.env.*
+**/*service-account*.json
+**/venv
+**/__pycache__
+flask
+docs/screenshots
+test-results
+playwright-report

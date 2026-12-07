@@ -1,155 +1,63 @@
-import trees from "../assets/trees.jpeg";
-import { authentication } from "../firebase";
+import { useState, useContext, useRef, useEffect } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { RecaptchaVerifier, signInWithPhoneNumber } from "firebase/auth";
-
-import { useState, useContext } from "react";
-import { useNavigate } from "react-router-dom";
+import { authentication } from "../firebase";
 import { LoginContext } from "../contexts/LoginContext";
+import { errorMessage } from "../api";
 
-import axios from "axios";
-
-const Login = () => {
-  const [number, setNumber] = useState();
-  const [expandForm, setExpandForm] = useState(false);
-  const [otp, setOtp] = useState();
-
-  const generateRecaptcha = () => {
-    window.recaptchaVerifier = new RecaptchaVerifier(
-      "recaptcha-container",
-      {
-        size: "invisible",
-        callback: (response) => {
-          // reCAPTCHA solved, allow signInWithPhoneNumber.
-        },
-      },
-      authentication
-    );
-  };
-
-  const getOtp = async (e) => {
-    e.preventDefault();
-    if (number.length === 10) {
-      setExpandForm(true);
-      generateRecaptcha();
-      let appVerifier = window.recaptchaVerifier;
-      console.log("+91" + number);
-      signInWithPhoneNumber(authentication, "+91" + number, appVerifier)
-        .then((confirmationResult) => {
-          window.confirmationResult = confirmationResult;
-        })
-        .catch((error) => {
-          console.log(error);
-        });
-    }
-  };
-
+export default function Login() {
+  const { demo, ready, loginDemo, refreshUser, error: sessionError } = useContext(LoginContext);
+  const [number, setNumber] = useState("");
+  const [otp, setOtp] = useState("");
+  const [confirmation, setConfirmation] = useState(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const verifier = useRef(null);
   const navigate = useNavigate();
-  const { setAccount, setLoginStatus, loginStatus } = useContext(LoginContext);
+  useEffect(() => () => verifier.current?.clear(), []);
 
-  const verifyOtp = () => {
-    console.log(otp);
-    
-      let confirmationResult = window.confirmationResult;
-      confirmationResult
-        .confirm(otp)
-        .then((result) => {
-          // User signed in successfully.
-          const user = result.user;
-          console.log(user.phoneNumber);
-          setAccount(user.phoneNumber);
-          setLoginStatus(true);
-
-          axios
-            .post("/api/user", {
-              number: Number(user.phoneNumber.substring(3)),
-            })
-            .then(
-              (response) => {
-                console.log(response);
-              },
-              (error) => {
-                console.log(error);
-              }
-            );
-
-          navigate("/");
-        })
-        .catch((error) => {
-          alert("Wrong OTP");
-          console.log(error);
-        });
-  };
-
-  return !loginStatus ? (
-    <div className="w-full h-screen flex bg-gradient-to-r from-green-400 to-blue-500">
-      <div className="grid grid-cols-1 md:grid-cols-2 m-auto h-[550px] shadow-lg shadow-gray-600 sm:max-w-[900px] bg-white">
-        <div className="w-full h-[550px] hidden md:block">
-          <img className="w-full h-full" src={trees} alt="/" />
-        </div>
-        <div className="p-4 flex flex-col justify-around">
-          <form onSubmit={(e) => e.preventDefault()}>
-            <h2 className="text-4xl font-bold text-center mb-8">
-              Login/Signup
-            </h2>
-
-            <div>
-              <label className="text-xl font-semibold">Phone Number</label>
-              <div className="w-full border-2 border-gray-300 p-2 rounded-lg mt-2">
-                <span className="pr-1">+91</span>
-                <input
-                  className="outline-none bg-white"
-                  type="text" inputmode="numeric"
-                  name="mobile"
-                  placeholder="Enter your phone number"
-                  required
-                  onChange={(e) => setNumber(e.target.value)}
-                />
-              </div>
-            </div>
-
-            {expandForm === true ? (
-              <>
-                <div className="my-3">
-                  <label className="text-xl font-semibold ">
-                    {" "}
-                    Please Enter Otp
-                  </label>
-                  <input
-                    className="w-full border-2 border-gray-300 p-2 rounded-lg mt-2"
-                    type="text"
-                    name="otp"
-                    placeholder="Enter your otp"
-                    required
-                    onChange={(e) => setOtp(e.target.value)}
-                  />
-                </div>
-
-                <button
-                  className="w-full py-2 my-4 rounded-lg bg-green-400 to-blue-500 hover:bg-green-500"
-                  onClick={verifyOtp}
-                >
-                  Verify
-                </button>
-              </>
-            ) : null}
-            {expandForm === false ? (
-              <button
-                className="w-full py-2 my-4 rounded-lg bg-green-400 to-blue-500 hover:bg-green-500"
-                onClick={getOtp}
-              >
-                Generate Otp
-              </button>
-            ) : null}
-            <div id="recaptcha-container"></div>
-          </form>
-        </div>
+  async function perform(action) {
+    setBusy(true);
+    setError("");
+    try { await action(); } catch (failure) { setError(errorMessage(failure)); }
+    finally { setBusy(false); }
+  }
+  async function sendOtp(event) {
+    event.preventDefault();
+    await perform(async () => {
+      if (!/^\d{10}$/.test(number)) throw new Error("Enter a 10-digit Indian phone number.");
+      if (!verifier.current) verifier.current = new RecaptchaVerifier("recaptcha-container", { size: "invisible" }, authentication);
+      setConfirmation(await signInWithPhoneNumber(authentication, `+91${number}`, verifier.current));
+    });
+  }
+  async function verify(event) {
+    event.preventDefault();
+    await perform(async () => {
+      await confirmation.confirm(otp);
+      await refreshUser();
+      navigate("/share");
+    });
+  }
+  return (
+    <main className="farm-shell auth-page">
+      <Link to="/share" className="back-link">AGRISETU / MARKETPLACE</Link>
+      <div className="auth-card">
+        <p className="eyebrow">GROW MORE. SHARE MORE.</p>
+        <h1>Welcome to AgriSetu</h1>
+        <p className="muted">Rent the right equipment. Put your farm first.</p>
+        {(error || sessionError) && <p role="alert" className="notice error">{error || sessionError}</p>}
+        {!ready ? <p role="status">Connecting to the API...</p> : demo ? <>
+          <div className="notice"><strong>Local demo workspace</strong><br />Temporary sample data. No SMS, payments, or real farmer accounts. Sessions expire after one hour.</div>
+          <button disabled={busy} className="primary full" onClick={() => perform(async () => { await loginDemo("renter"); navigate("/share"); })}>Continue as demo renter</button>
+          <button disabled={busy} className="secondary full" onClick={() => perform(async () => { await loginDemo("owner"); navigate("/bookings"); })}>Continue as demo owner</button>
+        </> : <form onSubmit={confirmation ? verify : sendOtp} className="farm-form">
+          <label>Phone number (+91)<input required inputMode="numeric" pattern="[0-9]{10}" value={number} onChange={(event) => setNumber(event.target.value)} disabled={Boolean(confirmation)} /></label>
+          {confirmation && <label>Verification code<input required inputMode="numeric" value={otp} onChange={(event) => setOtp(event.target.value)} /></label>}
+          <button className="primary" disabled={busy}>{busy ? "Please wait..." : confirmation ? "Verify and sign in" : "Send verification code"}</button>
+          <div id="recaptcha-container" />
+        </form>}
+        <Link className="text-link" to="/share">Browse equipment without signing in</Link>
       </div>
-    </div>
-  ) : (
-    <>
-      <h1>You are logged in!!</h1>
-    </>
+    </main>
   );
-};
-
-export default Login;
+}

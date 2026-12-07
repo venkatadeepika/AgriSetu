@@ -2,6 +2,9 @@ const mongoose = require("mongoose")
 
 const UserSchema = new mongoose.Schema(
     {
+        firebaseUid: { type: String, unique: true, sparse: true },
+        phoneNumber: { type: String },
+        name: { type: String, default: "Farmer" },
         number: {
             type: Number,
             required: true,

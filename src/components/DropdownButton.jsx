@@ -7,13 +7,15 @@ const DropdownButton = () => {
   const navigate = useNavigate()
 
   const [open, setOpen] = useState(false)
-  const { setLoginStatus, loginStatus } = useContext(LoginContext);
+  const { logout: signOut } = useContext(LoginContext);
 
-  function logout() {
-    localStorage.removeItem("loginStatus")
-    localStorage.removeItem("account")
-    setLoginStatus(false)
-    window.location.reload(false)
+  async function logout() {
+    try {
+      await signOut()
+      navigate("/login")
+    } catch (error) {
+      alert(error.message)
+    }
   }
 
   return (

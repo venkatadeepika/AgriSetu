@@ -28,3 +28,7 @@ __pycache__/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+test-results/
+playwright-report/
+release.env
+**/*service-account*.json

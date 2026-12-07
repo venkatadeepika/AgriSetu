@@ -1,58 +1,32 @@
-import { useParams } from 'react-router-dom';
-import axios from 'axios'
-import { useEffect, useState } from 'react';
-import Loading from '../components/Loading';
+import { useContext, useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { LoginContext } from "../contexts/LoginContext";
+import api, { errorMessage, rupees } from "../api";
 
-const Crop = () => {
-    const { id } = useParams();
-
-    const [details, setDetails] = useState({});
-    const [loading, setLoading] = useState(true);
-
-    useEffect(() => {
-        axios
-      .get("/api/crop", {
-        params: {
-          _id: id
-        },
-      })
-      .then((response) => {
-        const crop = response.data.savedCrops[0]
-        console.log(JSON.stringify(crop))
-        const { type, description, file, price, owner } = crop;
-        const info = {
-            type, description, file, price, owner
+export default function Crop() {
+  const { id } = useParams();
+  const { user } = useContext(LoginContext);
+  const [crop, setCrop] = useState(null);
+  const [number, setNumber] = useState("");
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      try {
+        const { data } = await api.get(`/api/crop/${id}`);
+        if (!active) return;
+        setCrop(data.listing);
+        if (user) {
+          const response = await api.get("/api/user", { params: { _id: data.listing.owner } });
+          if (active) setNumber(String(response.data.savedUser.number));
         }
-        axios.get('/api/user', {
-            params: {
-                _id: owner
-            }
-        }).then((res) => {
-            info.number = res.data.savedUser.number
-            setDetails(info)
-            setLoading(false)
-        }).catch(err => console.log(err))
-
-        console.log(crop);
-      }).catch((error) => console.log(error));
-    }, [])
-
-    return !loading ? (
-        <>
-        
-        <div className="sm:w-2/3 w-full bg-white rounded-lg shadow-md dark:bg-gray-400 dark:border-gray-700 mx-auto mt-10">
-            <img className="rounded-t-lg" src={window.URL.createObjectURL(new Blob([Int8Array.from(details.file.data.data)], {type: details.file.contentType}))} alt="" /> 
-        
-        <div className="px-2 pb-2">
-            <h1 className=" py-2 text-sm font-semibold tracking-tight text-gray-900 dark:text-white">{details.type}</h1>
-            <h1 className=" text-sm font-semibold tracking-tight text-gray-900 dark:text-white">{details.description}</h1>
-            <h1 className=" text-sm font-semibold tracking-tight text-gray-900 dark:text-white">&#x20B9;{" "+details.price}</h1>
-            <h1 className=" text-sm font-semibold tracking-tight text-gray-900 dark:text-white">Owner: {details.number}</h1>
-  
-        </div>
-</div>
-</>
-    ) : <Loading/>;
+      } catch (failure) { if (active) setError(errorMessage(failure)); }
+    }
+    load();
+    return () => { active = false; };
+  }, [id, user]);
+  return <main className="farm-shell"><Link className="back-link" to="/sell">&larr; Back to crops</Link>
+    {error && <p role="alert" className="notice error">{error}</p>}
+    {crop ? <div className="detail-layout"><section><div className="detail-photo"><img src={crop.imageUrl} alt={crop.name || crop.type} /></div><p className="eyebrow">{crop.city}, {crop.state}</p><h1>{crop.name || crop.type}</h1><p className="detail-description">{crop.description}</p></section><aside className="booking-panel"><h2>Contact the grower</h2><p className="rental-price">{rupees(crop.price * 100)}<span> / acre</span></p>{user && number ? <a className="primary full" href={`tel:+91${number}`}>Call +91 {number}</a> : <Link className="primary full" to="/login">Sign in to contact</Link>}<p className="muted">Crop sales are arranged directly with the grower. Online checkout is not offered.</p></aside></div> : <p role="status">{error ? "Crop could not be loaded." : "Loading crop..."}</p>}
+  </main>;
 }
-
-export default Crop

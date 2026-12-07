@@ -1,0 +1,61 @@
+services:
+  mongo:
+    image: mongo:7.0
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+  mongo-init:
+    image: mongo:7.0
+    depends_on:
+      mongo:
+        condition: service_healthy
+    entrypoint: ["mongosh", "--host", "mongo:27017", "--quiet", "--eval"]
+    command:
+      - "try { rs.status(); } catch (e) { if (e.code === 94) { rs.initiate({_id:'rs0',members:[{_id:0,host:'mongo:27017'}]}); } else { throw e; } }"
+    restart: "no"
+  api:
+    build:
+      context: .
+      target: api
+    environment:
+      MONGO_URL: mongodb://mongo:27017/agrisetu?replicaSet=rs0
+      FIREBASE_PROJECT_ID: ${REACT_APP_PROJECT_ID:?Set the Firebase project ID}
+      TRUST_PROXY: "1"
+      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/firebase.json
+    volumes:
+      - type: bind
+        source: ${FIREBASE_CREDENTIALS_PATH:?Set FIREBASE_CREDENTIALS_PATH to a service-account JSON file}
+        target: /run/secrets/firebase.json
+        read_only: true
+    depends_on:
+      mongo-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    init: true
+  web:
+    build:
+      context: .
+      target: web
+      args:
+        REACT_APP_API_KEY: ${REACT_APP_API_KEY:?Set Firebase web configuration}
+        REACT_APP_AUTH_DOMAIN: ${REACT_APP_AUTH_DOMAIN:?Set Firebase auth domain}
+        REACT_APP_PROJECT_ID: ${REACT_APP_PROJECT_ID:?Set Firebase project ID}
+        REACT_APP_APP_ID: ${REACT_APP_APP_ID:?Set Firebase app ID}
+    environment:
+      ML_UPSTREAM: ${ML_UPSTREAM:-http://host.docker.internal:5000}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+volumes:
+  mongo-data:

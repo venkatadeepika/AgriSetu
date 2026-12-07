@@ -1,0 +1,28 @@
+services:
+  api:
+    image: ghcr.io/${IMAGE_PREFIX:?Set lowercase owner/repository}-api:${IMAGE_TAG:?Set the tested commit SHA}
+    environment:
+      NODE_ENV: production
+      TRUST_PROXY: "1"
+      MONGO_URL: ${MONGO_URL:?Set an authenticated replica-set MongoDB URI}
+      FIREBASE_PROJECT_ID: ${REACT_APP_PROJECT_ID:?Set Firebase project ID}
+      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/firebase.json
+    volumes:
+      - type: bind
+        source: ${FIREBASE_CREDENTIALS_PATH:?Set an absolute service-account path}
+        target: /run/secrets/firebase.json
+        read_only: true
+    init: true
+    restart: unless-stopped
+  web:
+    image: ghcr.io/${IMAGE_PREFIX:?Set lowercase owner/repository}-web:${IMAGE_TAG:?Set the tested commit SHA}
+    environment:
+      ML_UPSTREAM: ${ML_UPSTREAM:-http://host.docker.internal:5000}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped

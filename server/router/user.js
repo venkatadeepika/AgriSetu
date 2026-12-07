@@ -1,64 +1,32 @@
 const express = require("express");
-const router = express.Router();
-
+const mongoose = require("mongoose");
 const User = require("../models/User");
+const Tool = require("../models/Tool");
+const Crop = require("../models/Crop");
+const { asyncRoute, HttpError } = require("../errors");
+const { id, text } = require("../validation");
 
-// add new user
-router.post("/api/user", (req, res)=> {
-    const {number} = req.body;
-    if(!number){
-        return res.status(422).json({error: "Please add all the fields"})
-    }
-    User.findOne({number: number})
-    .then((savedUser) => {
-        if(savedUser){
-            console.log(savedUser)
-            return res.status(422).json({error: "User already exists with that number"})
-        }
-        const user = new User({
-            number
-        })
-        user.save()
-        .then(user => {
-            return res.status(201).json({message: "Saved successfully"})
-        })
-        .catch(err => {
-            return res.status(500).json({error: err})
-        })
-    })
-    .catch(err => {
-        console.log(err)
-    })
-})
-
-// get user info
-router.get("/api/user", (req, res)=> {
-    User.findOne(req.query).then((savedUser) => {
-        if (!savedUser) {
-            return res.status(422).json({ error: "User doesn't exist" })
-        }
-        return res.status(200).json({savedUser})
-    })
-})
-
-// update user info
-router.put("/api/user", async (req, res)=> {
-    const { number, state, city } = req.body
-    if (!number || !state || !city) {
-        return res.status(422).json({error: "Please add all the fields"})
-    }
-
-    const filter = { number }
-    const update = { state, city }
-    try {
-        let doc = await User.findOneAndUpdate(filter, update, {
-            new: true
-        });
-        console.log(doc)
-        return res.status(201).json(doc)
-    } catch (e) {
-        return res.status(500).json({error: e})
-    }
-})
-
-module.exports = router
+module.exports = function userRouter(auth) {
+  const router = express.Router();
+  router.get("/api/me", auth, (req, res) => res.json({ user: req.user }));
+  router.post("/api/user", auth, (req, res) => res.json({ savedUser: req.user }));
+  router.get("/api/user", auth, asyncRoute(async (req, res) => {
+    const user = req.query._id
+      ? await User.findById(id(req.query._id)).select("number city state name")
+      : req.user;
+    if (!user) throw new HttpError(404, "User not found.");
+    res.json({ savedUser: user });
+  }));
+  router.put("/api/user", auth, asyncRoute(async (req, res) => {
+    const state = text(req.body.state, "State", 80);
+    const city = text(req.body.city, "City", 80);
+    let updated;
+    await mongoose.connection.transaction(async (session) => {
+      updated = await User.findByIdAndUpdate(req.user._id, { city, state }, { new: true, session });
+      await Tool.updateMany({ owner: req.user._id }, { city, state }, { session });
+      await Crop.updateMany({ owner: req.user._id }, { city, state }, { session });
+    });
+    res.json(updated);
+  }));
+  return router;
+};

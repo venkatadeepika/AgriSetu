@@ -1,94 +1,31 @@
-import axios from 'axios';
-import React, { useContext, useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom';
+import { useContext, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { LoginContext } from "../contexts/LoginContext";
-import {states , s_a} from '../utils/cities.js'
+import api, { errorMessage } from "../api";
 
-function Profile() {
-    const navigate = useNavigate()
-    const { account, setLoginStatus, loginStatus } = useContext(LoginContext);
-
-    const [myState, setMyState ] = useState("")
-    const [myCity, setMyCity ] = useState()
-    const [loading, setLoading] = useState(true)
-
-    
-
-    useEffect(() => {
-      if (loginStatus) {
-        const number = Number(account.substring(3));
-        axios.get('/api/user', { params: { number: number } })
-        .then((res) => {
-          console.log(res.data)
-          const { city, state } = res.data.savedUser
-          if (city && state) {
-            setMyCity(city)
-            setMyState(state)
-            console.log(myCity)
-          } else {
-            setMyState("")
-          }
-          setLoading(false)
-        }, (error) => {
-          setMyState("")
-          console.log(error)
-          setLoading(false)
-        }
-        )}
-    }, [account, loginStatus])
-
-    function locationChange() {
-      if (loginStatus && (myCity && myState) && (myCity !== '' || myState !== '')) {
-        axios.put('/api/user', { number: Number(account.substring(3)), city: myCity, state: myState })
-        .then((res) => console.log(res))
-        .catch((error) => console.log(error))
-      } else {
-        alert("Please provide valid input!")
-      }
-    }
-
-    return !loading && loginStatus ? (
-    <>
-    <div className="mt-10 mx-10">
-        <h1 className='font-serif text-base'> Login Information </h1>
-        <form>
-            <div className="flex flex-col">
-             
-                <label className="mt-4">Phone Number</label>
-                <input className="border-2 border-gray-300 p-2 rounded-lg" type="text" value={account} disabled/>
-
-                <label className="mt-4 font-mono">Your State</label>
-                <select className="border-2 border-gray-300 p-2 rounded-lg mt-4" defaultValue={myState} onChange={(e) => setMyState(e.target.value)}>
-                {
-                  states.map( (state, index)=>(
-                   <option key={index} value={state}> {state}</option>
-                     ))
-                }
-                </select>
-                
-                <label className="mt-4 font-mono">Your City</label>
-                <select className="border-2 border-gray-300 p-2 rounded-lg mt-4" defaultValue={myCity} onChange={(e) => setMyCity(e.target.value)}>
-                { 
-                  s_a[states.indexOf(myState)].map( (city, index)=>(
-                   <option key={index} value={city}> {city}</option>
-                     ))
-                }
-                </select>
-
-                <button className="w-full sm:w-1/3 bg-blue-500 text-white px-4 py-2 rounded font-medium mt-6" type="button" onClick={locationChange}>Update Location</button>
-
-                <button className="w-full sm:w-1/3 py-2 my-4 rounded-lg bg-green-400 to-blue-500 hover:bg-green-500" onClick={() => {
-                    localStorage.removeItem("loginStatus")
-                    localStorage.removeItem("account")
-                    setLoginStatus(false)
-                    navigate('/')
-                }}>Logout</button>
-                
-            </div>
-        </form>
-    </div>
-    </>
-  ): (<h1>Loading!!!</h1>)
+export default function Profile() {
+  const { user, ready, refreshUser } = useContext(LoginContext);
+  const [city, setCity] = useState("");
+  const [state, setState] = useState("");
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { if (user) { setCity(user.city || ""); setState(user.state || ""); } }, [user]);
+  async function submit(event) {
+    event.preventDefault();
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await api.put("/api/user", { city, state });
+      await refreshUser();
+      setNotice("Location updated, including your existing listings.");
+    } catch (failure) { setError(errorMessage(failure)); }
+    finally { setBusy(false); }
+  }
+  if (!ready) return <main className="farm-shell">Checking your session...</main>;
+  if (!user) return <main className="farm-shell empty-panel"><Link to="/login" className="text-link">Sign in</Link> to manage your profile.</main>;
+  return <main className="farm-shell editor-page"><p className="eyebrow">YOUR ACCOUNT</p><h1>Farm profile</h1>
+    <div className="feature-strip"><Link className="secondary" to="/mytools">My equipment</Link><Link className="secondary" to="/mycrops">My crops</Link><Link className="secondary" to="/bookings">My bookings</Link></div>
+    {error && <p role="alert" className="notice error">{error}</p>}{notice && <p role="status" className="notice success">{notice}</p>}
+    <form onSubmit={submit} className="farm-form"><label>Verified phone number<input disabled value={user.phoneNumber} /></label><label>State<input required maxLength={80} value={state} onChange={(event) => setState(event.target.value)} /></label><label>City<input required maxLength={80} value={city} onChange={(event) => setCity(event.target.value)} /></label><button className="primary" disabled={busy}>{busy ? "Saving..." : "Update location"}</button></form>
+  </main>;
 }
-
-export default Profile

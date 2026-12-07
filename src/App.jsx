@@ -15,6 +15,8 @@ import MyCrops from "./pages/MyCrops";
 import Crop from "./pages/Crop";
 import Lend2 from "./pages/Lend2";
 import Footer from "./components/Footer";
+import Bookings from "./pages/Bookings";
+import "./marketplace.css";
 
 function App() {
   return (
@@ -27,6 +29,7 @@ function App() {
           <Route exact path="about" element={<Home />} />
           <Route exact path="detect" element={<Detect />} />
           <Route exact path="share" element={<Share />} />
+          <Route path="bookings" element={<Bookings />} />
           <Route exact path="profile" element={<Profile />} />
           <Route exact path="lend" element={<Lend />} />
           <Route exact path="lend2" element={<Lend2 />} />

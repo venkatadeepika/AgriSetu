@@ -57,7 +57,9 @@ Full-page screenshots captured at a 1920px desktop viewport. Click an image to o
 
 ### Run the isolated demo (no Firebase credentials or installed MongoDB required)
 
-Use Node 22 or 24. From the project root in PowerShell:
+Use Node 24.12 or newer within Node 24 LTS (required by the resolved Firebase
+dependencies). CI reads `.nvmrc`, and both Node container stages use Node 24.
+From the project root in PowerShell:
 
 ```powershell
 npm ci

@@ -1,4 +1,4 @@
-FROM node:22-bookworm-slim AS dependencies
+FROM node:24-bookworm-slim AS dependencies
 WORKDIR /app
 ENV MONGOMS_DISABLE_POSTINSTALL=1
 COPY package.json package-lock.json ./
@@ -19,7 +19,7 @@ COPY tailwind.config.js postcss.config.js ./
 RUN test -n "$REACT_APP_API_KEY" && test -n "$REACT_APP_AUTH_DOMAIN" && test -n "$REACT_APP_PROJECT_ID" && test -n "$REACT_APP_APP_ID"
 RUN npm run build
 
-FROM node:22-bookworm-slim AS api
+FROM node:24-bookworm-slim AS api
 WORKDIR /app
 ENV NODE_ENV=production
 COPY package.json package-lock.json ./
